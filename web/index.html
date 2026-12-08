@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>E-Way Bill Bulk Generator &amp; Expiry Guard · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> E-Way Bill Guard <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics · India</p>
+    <h1>E-way bills in bulk, and no truck stopped on an expired one</h1>
+    <p class="lede">Check a whole sheet of invoices before it reaches the portal, auto-fill PIN-to-PIN distances from lanes you have run before, write the API request bodies in one file, and count every live bill down to midnight of its last day — with the extension window flagged while it is still open.</p>
+    <div class="who">
+      <span class="pill">Traders, GTA transporters, small manufacturers</span>
+      <span class="pill reg">CGST Rules 2017, Rule 138 · FORM GST EWB-01 / EWB-02</span>
+      <span class="pill">Runs on your machine · now <span id="now"></span> IST</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="guard" aria-pressed="true">Expiry guard</button>
+    <button type="button" data-tab="drafts" aria-pressed="false">Consignments &amp; bulk file</button>
+    <button type="button" data-tab="edit" aria-pressed="false">Add or edit a consignment</button>
+    <button type="button" data-tab="vehicle" aria-pressed="false">Part B &amp; extension</button>
+    <button type="button" data-tab="trip" aria-pressed="false">Consolidated (one truck)</button>
+    <button type="button" data-tab="lanes" aria-pressed="false">Distance book</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; rules</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── expiry guard ───────── -->
+  <section class="card panel" id="panel-guard">
+    <h2>Live e-way bills, most urgent first</h2>
+    <div class="counts" id="guard-counts"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="guard-table">
+        <thead><tr><th>Status</th><th>E-way bill</th><th>Consignee</th><th>Vehicle</th><th>Valid until</th><th class="num">Left</th><th>What to do</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="guard-empty" hidden>No bills yet. Prepare consignments, generate them on the portal or through your API client, then record the bill numbers under Consignments.</p>
+    <div class="btnrow">
+      <a class="btn ghost" href="api/guard.csv">Download the guard as CSV</a>
+      <button class="btn ghost" type="button" id="guard-refresh">Refresh</button>
+    </div>
+    <p class="note">A bill is valid to 23:59:59 IST on its last day: one day for every <span class="p-km"></span> km or part of it, counted from the first time vehicle details (Part B) went on. The extension window here runs <span class="p-before"></span> hours before to <span class="p-after"></span> hours after expiry. These figures are yours to change under Settings — check them against current rules. The page refreshes itself every minute while it is open.</p>
+  </section>
+
+  <!-- ───────── drafts ───────── -->
+  <section class="card panel" id="panel-drafts" hidden>
+    <h2>Consignments waiting for a bill</h2>
+    <p class="hint">Import a sheet (one row per invoice line), fix whatever is red, then download the bulk file for every ready consignment or only the ones you tick. When the portal or your API client returns the bill numbers, record them against each row and the guard takes over.</p>
+    <div class="row2">
+      <div class="field">
+        <label for="import-file">Import a consignment sheet <span class="hint">CSV, merged by document number</span></label>
+        <input type="file" id="import-file" accept=".csv,text/csv">
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <a class="btn ghost" href="api/template.csv">Download the blank sheet</a>
+      </div>
+    </div>
+    <div class="counts" id="draft-counts"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="draft-table">
+        <thead><tr><th><input type="checkbox" id="draft-all" aria-label="Select all ready"></th><th>Document</th><th>To</th><th class="num">Value ₹</th><th class="num">Km</th><th class="num">Days</th><th>Check</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="draft-empty" hidden>No consignments. Import a sheet or add one by hand.</p>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="batch-download">Download bulk file (ready ones)</button>
+      <span class="hint" id="batch-note"></span>
+    </div>
+    <p class="note">The bulk file holds one NIC e-way bill API "generate" request body per consignment. This tool holds no credentials and sends nothing: your GSP's or your own registered API client submits the file. Check the field layout against the current NIC API documentation before you wire it in.</p>
+  </section>
+
+  <!-- ───────── edit ───────── -->
+  <section class="card panel" id="panel-edit" hidden>
+    <h2>Add or edit a consignment</h2>
+    <form id="c-form" autocomplete="off">
+      <input type="hidden" id="c-id">
+      <fieldset><legend>Document</legend>
+        <div class="row4">
+          <div class="field"><label for="c-supply">Supply</label><select id="c-supply"><option value="O">Outward</option><option value="I">Inward</option></select></div>
+          <div class="field"><label for="c-sub">Sub-supply type</label><select id="c-sub"></select></div>
+          <div class="field"><label for="c-doctype">Document type</label><select id="c-doctype"></select></div>
+          <div class="field"><label for="c-txn">Transaction type</label><select id="c-txn"></select></div>
+        </div>
+        <div class="row3">
+          <div class="field"><label for="c-docno">Document number <span class="hint">up to 16: letters, digits, / -</span></label><input type="text" id="c-docno" maxlength="16" required></div>
+          <div class="field"><label for="c-docdate">Document date</label><input type="date" id="c-docdate" required></div>
+          <div class="field"><label for="c-subdesc">Sub-supply description <span class="hint">needed for Others</span></label><input type="text" id="c-subdesc"></div>
+        </div>
+      </fieldset>
+      <div class="row2">
+        <fieldset><legend>From (consignor)</legend>
+          <div class="field"><label for="c-from-gstin">GSTIN <span class="hint">or URP</span></label><input type="text" id="c-from-gstin" maxlength="15"></div>
+          <div class="field"><label for="c-from-name">Name</label><input type="text" id="c-from-name"></div>
+          <div class="field"><label for="c-from-addr1">Address</label><input type="text" id="c-from-addr1"></div>
+          <div class="row2">
+            <div class="field"><label for="c-from-place">Place</label><input type="text" id="c-from-place"></div>
+            <div class="field"><label for="c-from-pin">PIN</label><input type="text" id="c-from-pin" inputmode="numeric" maxlength="6"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="c-from-state">State</label><select id="c-from-state" class="states"></select></div>
+            <div class="field"><label for="c-from-act">Dispatch State <span class="hint">if different</span></label><select id="c-from-act" class="states opt"></select></div>
+          </div>
+        </fieldset>
+        <fieldset><legend>To (consignee)</legend>
+          <div class="field"><label for="c-to-gstin">GSTIN <span class="hint">or URP</span></label><input type="text" id="c-to-gstin" maxlength="15"></div>
+          <div class="field"><label for="c-to-name">Name</label><input type="text" id="c-to-name"></div>
+          <div class="field"><label for="c-to-addr1">Address</label><input type="text" id="c-to-addr1"></div>
+          <div class="row2">
+            <div class="field"><label for="c-to-place">Place</label><input type="text" id="c-to-place"></div>
+            <div class="field"><label for="c-to-pin">PIN</label><input type="text" id="c-to-pin" inputmode="numeric" maxlength="6"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="c-to-state">State</label><select id="c-to-state" class="states"></select></div>
+            <div class="field"><label for="c-to-act">Ship-to State <span class="hint">if different</span></label><select id="c-to-act" class="states opt"></select></div>
+          </div>
+        </fieldset>
+      </div>
+      <fieldset class="items"><legend>Items</legend>
+        <div id="c-items"></div>
+        <button class="mini" type="button" id="c-add-item">Add a line</button>
+        <div class="field"><label for="c-other">Other charges ₹ <span class="hint">freight, packing etc. on the invoice</span></label><input type="text" id="c-other" inputmode="decimal"></div>
+      </fieldset>
+      <fieldset><legend>Transport (Part B)</legend>
+        <div class="row4">
+          <div class="field"><label for="c-mode">Mode</label><select id="c-mode"><option value="0">Not yet known</option></select></div>
+          <div class="field"><label for="c-vehicle">Vehicle number</label><input type="text" id="c-vehicle"></div>
+          <div class="field"><label for="c-tdocno">Transport doc no. <span class="hint">LR / RR / AWB / BL</span></label><input type="text" id="c-tdocno"></div>
+          <div class="field"><label for="c-tdocdate">Transport doc date</label><input type="date" id="c-tdocdate"></div>
+        </div>
+        <div class="row3">
+          <div class="field"><label for="c-trid">Transporter ID</label><input type="text" id="c-trid" maxlength="15"></div>
+          <div class="field"><label for="c-trname">Transporter name</label><input type="text" id="c-trname"></div>
+          <div class="field"><label for="c-km">Distance km <span class="hint">blank: fill from your distance book</span></label><input type="number" id="c-km" min="0" max="4000" step="1"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="c-odc"> Over-dimensional cargo, or multimodal with a ship leg (shorter validity per day)</label>
+        <label class="check"><input type="checkbox" id="c-force"> Generate anyway, even at or below the value threshold</label>
+      </fieldset>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save and check</button>
+        <button class="btn ghost" type="button" id="c-new">Start a new one</button>
+      </div>
+      <div id="c-result"></div>
+    </form>
+  </section>
+
+  <!-- ───────── vehicle & extension ───────── -->
+  <section class="card panel" id="panel-vehicle" hidden>
+    <h2>Update the vehicle, or extend validity</h2>
+    <div class="field"><label for="v-bill">E-way bill</label><select id="v-bill"></select></div>
+    <div id="v-summary"></div>
+    <h3 class="sub">Part B — vehicle update</h3>
+    <p class="hint">The first vehicle entry starts the validity clock. A later one (breakdown, transhipment) changes the vehicle but not the validity. An expired bill cannot be updated.</p>
+    <form id="v-form" autocomplete="off">
+      <div class="row4">
+        <div class="field"><label for="v-mode">Mode</label><select id="v-mode"></select></div>
+        <div class="field"><label for="v-vehicle">Vehicle number</label><input type="text" id="v-vehicle"></div>
+        <div class="field"><label for="v-tdocno">Transport doc no.</label><input type="text" id="v-tdocno"></div>
+        <div class="field"><label for="v-tdocdate">Transport doc date</label><input type="date" id="v-tdocdate"></div>
+      </div>
+      <div class="row4">
+        <div class="field"><label for="v-place">From place</label><input type="text" id="v-place"></div>
+        <div class="field"><label for="v-state">From State</label><select id="v-state" class="states"></select></div>
+        <div class="field"><label for="v-reason">Reason</label><select id="v-reason"></select></div>
+        <div class="field"><label for="v-at">When <span class="hint">blank: now</span></label><input type="datetime-local" id="v-at"></div>
+      </div>
+      <div class="field"><label for="v-remarks">Remarks</label><input type="text" id="v-remarks"></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="submit">Check and show the request</button>
+        <button class="btn primary" type="button" id="v-record">Record as done</button>
+      </div>
+    </form>
+    <h3 class="sub">Extend validity</h3>
+    <p class="hint">Accepted only inside the window around expiry. The new validity is worked out from the distance still to go, counted from the moment of extension the same way as a new bill.</p>
+    <form id="x-form" autocomplete="off">
+      <div class="row4">
+        <div class="field"><label for="x-km">Km still to go</label><input type="number" id="x-km" min="1" max="4000" step="1"></div>
+        <div class="field"><label for="x-place">Goods are now at</label><input type="text" id="x-place"></div>
+        <div class="field"><label for="x-pin">PIN there</label><input type="text" id="x-pin" maxlength="6" inputmode="numeric"></div>
+        <div class="field"><label for="x-state">State there</label><select id="x-state" class="states"></select></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="x-reason">Reason</label><select id="x-reason"></select></div>
+        <div class="field"><label for="x-remarks">Remarks</label><input type="text" id="x-remarks"></div>
+        <div class="field"><label for="x-at">When <span class="hint">blank: now</span></label><input type="datetime-local" id="x-at"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" type="submit">Check and show the request</button>
+        <button class="btn primary" type="button" id="x-record">Record the extension</button>
+      </div>
+    </form>
+    <div id="v-out"></div>
+  </section>
+
+  <!-- ───────── trip ───────── -->
+  <section class="card panel" id="panel-trip" hidden>
+    <h2>One truck, several consignments: consolidated e-way bill</h2>
+    <p class="hint">Each bill inside a consolidated bill (FORM GST EWB-02) keeps its own validity, so the truck is only as legal as the earliest of them. This checks every bill against the trip and writes the consolidated request; recording it puts the truck's number on every bill as Part B.</p>
+    <form id="t-form" autocomplete="off">
+      <div class="row4">
+        <div class="field"><label for="t-vehicle">Vehicle number</label><input type="text" id="t-vehicle"></div>
+        <div class="field"><label for="t-mode">Mode</label><select id="t-mode"></select></div>
+        <div class="field"><label for="t-start">Leaves at</label><input type="datetime-local" id="t-start"></div>
+        <div class="field"><label for="t-hours">Hours to last drop <span class="hint">your estimate</span></label><input type="number" id="t-hours" min="0" max="2000" step="1" value="12"></div>
+      </div>
+      <div class="row4">
+        <div class="field"><label for="t-place">From place</label><input type="text" id="t-place"></div>
+        <div class="field"><label for="t-state">From State</label><select id="t-state" class="states"></select></div>
+        <div class="field"><label for="t-tdocno">Transport doc no.</label><input type="text" id="t-tdocno"></div>
+        <div class="field"><label for="t-tdocdate">Transport doc date</label><input type="date" id="t-tdocdate"></div>
+      </div>
+      <div class="field"><label>Bills on this truck</label><div class="ewblist" id="t-bills"></div></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="submit">Check the trip</button>
+        <button class="btn primary" type="button" id="t-record">Record as generated</button>
+      </div>
+    </form>
+    <div id="t-out"></div>
+  </section>
+
+  <!-- ───────── lanes ───────── -->
+  <section class="card panel" id="panel-lanes" hidden>
+    <h2>Your PIN-to-PIN distance book</h2>
+    <p class="hint">The tool has no map and never guesses a distance. It learns each lane from the bills you record, and you can type in the figure the portal showed you. A consignment with a blank distance is filled from here; one typed more than <span class="p-tol"></span>% over the book figure is stopped, as the portal would.</p>
+    <form id="l-form" class="row4" autocomplete="off">
+      <div class="field"><label for="l-from">PIN</label><input type="text" id="l-from" maxlength="6" inputmode="numeric"></div>
+      <div class="field"><label for="l-to">PIN</label><input type="text" id="l-to" maxlength="6" inputmode="numeric"></div>
+      <div class="field"><label for="l-km">Km</label><input type="number" id="l-km" min="1" max="4000"></div>
+      <div class="field"><label>&nbsp;</label><button class="btn primary" type="submit">Save lane</button></div>
+    </form>
+    <div class="field"><label for="l-file">Import lanes <span class="hint">CSV with from_pin, to_pin, km</span></label><input type="file" id="l-file" accept=".csv,text/csv"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="lane-table"><thead><tr><th>PIN</th><th>PIN</th><th class="num">Km</th><th class="num">Validity days</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+    <p class="empty" id="lane-empty" hidden>No lanes yet.</p>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Your details</h2>
+    <form id="s-form" class="row3" autocomplete="off">
+      <div class="field"><label for="s-gstin">Your GSTIN</label><input type="text" id="s-gstin" maxlength="15"></div>
+      <div class="field"><label for="s-name">Trade name</label><input type="text" id="s-name"></div>
+      <div class="field"><label>&nbsp;</label><button class="btn primary" type="submit">Save</button></div>
+    </form>
+    <h3 class="sub">The rules the arithmetic uses</h3>
+    <p class="hint">Every figure is editable because the rules have been amended before and will be again. The notified rule wins over anything here: check current rules before relying on a default.</p>
+    <form id="p-form" class="paramgrid" autocomplete="off">
+      <div class="row3" id="p-fields"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save rules</button>
+        <button class="btn ghost" type="button" id="p-reset">Back to defaults</button>
+      </div>
+    </form>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed · not legal advice</span>
+    <span>Data stays in the file shown at the top</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

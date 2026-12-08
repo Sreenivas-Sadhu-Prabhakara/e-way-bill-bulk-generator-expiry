@@ -1,0 +1,19 @@
+# the built binary
+/e-way-bill-bulk-generator-expiry
+/e-way-bill-bulk-generator-expiry.exe
+
+# the register — consignments, GSTINs and vehicle numbers; never commit them
+*-data.json
+*-data.json.tmp-*
+*.ewb.json
+
+# local scratch
+.tmp/
+node_modules/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

@@ -1,0 +1,86 @@
+/* E-way bill bulk generator & expiry guard — the components the shared kit
+   does not carry: status chips, the counts strip, tables, issue lists and the
+   payload viewer. Built from the kit's tokens so light and dark both work. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 24px 0 6px; font-size: .98rem; }
+.panel p.hint { font-size: .85rem; color: var(--ink-3); max-width: 72ch; margin: 0 0 12px; }
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+.empty { font-size: .9rem; color: var(--ink-3); }
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 720px) { .row2, .row3, .row4 { grid-template-columns: 1fr; } }
+input[type=date], input[type=datetime-local], input[type=file], textarea {
+  width: 100%; font: inherit; font-size: .95rem; padding: 10px 12px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--tool); }
+label.check { display: flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--ink-2); margin: 6px 0 14px; }
+fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 14px 2px; margin: 0 0 16px; }
+legend { font-size: .82rem; font-weight: 700; color: var(--ink-2); padding: 0 6px; }
+
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+.counts .c { flex: 1 1 110px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 10px 12px; }
+.counts .c .n { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.counts .c .l { font-size: .72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.red { border-left: 3px solid var(--bad); } .counts .c.red .n { color: var(--bad); }
+.counts .c.amber { border-left: 3px solid var(--warn); } .counts .c.amber .n { color: var(--warn); }
+.counts .c.green { border-left: 3px solid var(--ok); } .counts .c.green .n { color: var(--ok); }
+.counts .c.grey { border-left: 3px solid var(--line-2); }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: .72rem;
+  padding: 3px 8px; border-radius: 6px; white-space: nowrap; border: 1px solid var(--line-2);
+  background: var(--surface-2); color: var(--ink-2); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
+.chip.red { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.chip.red::before { background: var(--bad); }
+.chip.amber { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.chip.amber::before { background: var(--warn); }
+.chip.green { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.chip.green::before { background: var(--ok); }
+
+.tablewrap { overflow-x: auto; }
+table.board { min-width: 860px; }
+table.board td { vertical-align: top; }
+table.board td.mono { font-family: var(--mono); font-size: .8rem; }
+table.board td .sub2 { display: block; font-size: .76rem; color: var(--ink-3); }
+table.board td.acts { white-space: nowrap; }
+table.board tr.gone td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
+table.board button, .mini { font: inherit; font-size: .76rem; cursor: pointer; padding: 4px 9px; border-radius: 7px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); margin: 0 4px 4px 0; }
+table.board button:hover, .mini:hover { color: var(--ink); border-color: var(--ink-3); }
+table.board button.danger:hover { color: var(--bad); border-color: var(--bad); }
+.countdown { font-family: var(--mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+.countdown.red { color: var(--bad); } .countdown.amber { color: var(--warn); }
+
+ul.issues { list-style: none; padding: 0; margin: 4px 0 0; font-size: .78rem; }
+ul.issues li { padding: 2px 0 2px 14px; position: relative; color: var(--ink-2); }
+ul.issues li::before { content: ""; position: absolute; left: 0; top: 8px; width: 7px; height: 7px; border-radius: 2px; background: var(--warn); }
+ul.issues li.error { color: var(--bad); }
+ul.issues li.error::before { background: var(--bad); }
+
+.items .itemrow { display: grid; grid-template-columns: 2fr 1fr .8fr .8fr 1.2fr .8fr .7fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+.items .itemrow .field { margin: 0; }
+@media (max-width: 860px) { .items .itemrow { grid-template-columns: 1fr 1fr; } }
+
+pre.payload { max-height: 340px; overflow: auto; font-size: .78rem; }
+.brand { white-space: nowrap; }
+#data-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34ch; }
+table.board td.when { white-space: nowrap; }
+table.board tr.recordrow td { border-top: none; padding-top: 0; background: color-mix(in srgb, var(--ok) 5%, transparent); }
+table.board tr:has(+ tr.recordrow) td { border-bottom: none; }
+.inline-record { display: grid; grid-template-columns: auto 1fr 1.2fr 1.2fr auto; gap: 10px; align-items: end; padding: 4px 0 6px; }
+.inline-record .lead { font-size: .8rem; color: var(--ink-2); font-weight: 600; padding-bottom: 9px; }
+@media (max-width: 860px) { .inline-record { grid-template-columns: 1fr 1fr; } }
+.inline-record .field { margin: 0; }
+.inline-record .field label { font-size: .74rem; color: var(--ink-3); display: block; margin-bottom: 3px; }
+.inline-record input { padding: 7px 9px; font-size: .82rem; }
+.ewblist { columns: 2; column-gap: 20px; }
+@media (max-width: 720px) { .ewblist { columns: 1; } }
+.ewblist label.check { margin: 4px 0; break-inside: avoid; }
+.paramgrid .field .basis { display: block; font-size: .72rem; color: var(--warn); font-weight: 400; }
+@media (max-width: 560px) { #data-file { display: none; } }

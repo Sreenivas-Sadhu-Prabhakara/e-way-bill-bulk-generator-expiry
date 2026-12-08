@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>E-Way Bill Bulk Generator &amp; Expiry Guard · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for Indian traders and transporters: validate a sheet of invoices for GST e-way bills, auto-fill PIN-to-PIN distance from your own lanes, write NIC e-way bill API request bodies in bulk, plan consolidated bills for one truck, and count every live bill down to expiry with the extension window flagged in time.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> E-Way Bill Guard <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Logistics · India</p>
+    <h1>E-way bills in bulk, and no truck stopped on an expired one</h1>
+    <p class="lede">Traders and small transporters make e-way bills one at a time, and the expensive mistakes are small ones: a distance the portal will not accept, a Part B never filled in, a bill that ran out at midnight while the truck was still on the highway. This tool checks a whole sheet of invoices before any of it reaches the portal, writes the API requests in one file, and watches every live bill down to its last minute.</p>
+    <div class="who">
+      <span class="pill">Traders, GTA transporters, small manufacturers</span>
+      <span class="pill reg">CGST Rules 2017, Rule 138 · FORM GST EWB-01 / EWB-02</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <p><strong>It checks the sheet before the portal does.</strong> Import your invoices as a CSV — one row per invoice line, any column order — or type them in. Every consignment is checked against the things that get a bill refused or a truck detained: the GSTIN's check character and its State code, six-digit PIN codes, HSN codes, document number length, a document dated in the future or too old, tax split as CGST and SGST inside a State and IGST across States, and the value threshold. Red items stop a consignment going into the bulk file; amber ones are left to you.</p>
+
+    <p><strong>It fills the distance in from lanes you have already run.</strong> The portal works out a PIN-to-PIN distance and lets you go a little above it. This tool has no map and never guesses: it keeps your own distance book, learns each lane from the bills you record, and fills a blank distance from it next time. A distance typed too far above the book figure is stopped here, the way the portal would stop it.</p>
+
+    <p><strong>It writes the bulk file.</strong> One NIC e-way bill API "generate" request body for every ready consignment, in one JSON file, amounts written exactly to the paisa from integer arithmetic. Your GSP's API client — or your own, if you are registered for direct API access — submits it.</p>
+
+    <p><strong>It guards every live bill.</strong> Record the bill number when it comes back and the bill goes on the guard: a countdown to 23:59:59 IST on its last day, amber when it is close, red when the extension window is open, and a plain statement when it has passed and the goods need a fresh bill. A bill with no vehicle yet is flagged — the truck may not move on it.</p>
+
+    <p><strong>It handles the road.</strong> A breakdown or transhipment is a Part B vehicle update; a delay is an extension, worked out from the distance still to go. Both are checked and written as API requests. A truck carrying several consignments gets a consolidated e-way bill plan: each bill inside it keeps its own validity, so the tool shows the truck's real deadline — the earliest of them — and warns about any bill that will lapse before the last drop.</p>
+
+    <h2>A worked example</h2>
+    <p>A Bengaluru trader (GSTIN 29…) sends steel utensils worth ₹45,000.00 at 18% and towels worth ₹12,500.50 at 5% to a buyer in Mumbai (GSTIN 27…). It crosses a State line, so the tax is IGST: ₹8,100.00 plus ₹625.03 (₹625.025 rounded half up) — ₹8,725.03. The consignment value is ₹66,225.53, above ₹50,000, so a bill is needed.</p>
+    <p>The lane 560058 → 400002 is in the distance book at 984 km. At one day per 200 km or part of it, that is <strong>five days</strong>. The bill is generated with the vehicle on it at 08:30 on 8 December, so day one ends at midnight on the 9th and the bill is valid until <strong>23:59:59 IST on 13 December</strong>. With an eight-hour window either side, the guard turns red at 15:59 on the 13th and the window shuts at 07:59 on the 14th; after that, the goods need a new bill.</p>
+    <p>A second consignment to Mysuru (150 km, inside Karnataka, so CGST and SGST) goes out with only a transporter ID. It sits on the guard as <em>No vehicle</em> until Part B is entered — and its one day of validity starts then, not when the bill was made.</p>
+<pre><code>{
+  "docType": "INV", "docNo": "INV-101", "docDate": "07/12/2026",
+  "fromGstin": "29ABCDE1234F1ZW", "fromPincode": 560058, "fromStateCode": 29,
+  "toGstin": "27PQRSX5678K1ZY", "toPincode": 400002, "toStateCode": 27,
+  "totalValue": 57500.50, "igstValue": 8725.03, "totInvValue": 66225.53,
+  "transMode": "1", "transDistance": "984", "vehicleNo": "KA51AB4321", "vehicleType": "R",
+  "itemList": [ { "hsnCode": 7323, "igstRate": 18, "taxableAmount": 45000.00, ... }, ... ]
+}</code></pre>
+    <p class="assumptions">(The GSTINs above are made-up numbers that pass the check character, not real registrations.)</p>
+
+    <h2>The rules it implements</h2>
+    <div class="tablewrap">
+    <table class="breakdown">
+      <thead><tr><th>Rule</th><th>What the tool does with it</th><th>Default · editable</th></tr></thead>
+      <tbody>
+        <tr><td>CGST Rules 2017, Rule 138(1) — e-way bill above a consignment value</td><td>Consignment value = taxable value plus GST and cess; a bill is flagged as needed when it <em>exceeds</em> the threshold. "Generate anyway" covers movements that need one whatever the value.</td><td>₹50,000 · some States set their own figure for movement inside the State: check current rules</td></tr>
+        <tr><td>Rule 138(10) — validity by distance</td><td>One day per 200 km or part of it for ordinary cargo; per 20 km for over-dimensional cargo or a multimodal shipment with a ship leg.</td><td>200 km / 20 km · check current rules</td></tr>
+        <tr><td>Explanation to Rule 138(10) — what a day is</td><td>A day runs to midnight of the day after the date validity starts; the clock starts with the first Part B entry.</td><td>fixed</td></tr>
+        <tr><td>Rule 138(3) proviso — Part B may be left blank</td><td>Inside one State, movement up to the limit between a business and a transporter's place is allowed without a vehicle — shown as a warning to confirm, never silently passed.</td><td>50 km · check current rules</td></tr>
+        <tr><td>Validity extension</td><td>Accepted only inside a window around expiry; new validity from the distance still to go; refused past the life limit.</td><td>8 h before / 8 h after; 360-day life · portal limits, check current rules</td></tr>
+        <tr><td>Part B vehicle update</td><td>Change of vehicle with reason (break down, transhipment, others + remarks); refused on an expired or closed bill; does not move validity.</td><td>NIC reason codes</td></tr>
+        <tr><td>Consolidated e-way bill, FORM GST EWB-02</td><td>Two or more bills on one conveyance; every constituent checked against the trip start and the estimated last drop; recording it puts the truck on every bill.</td><td>—</td></tr>
+        <tr><td>Portal distance limits</td><td>Entered distance at most 10% above the PIN-to-PIN figure; at most 100 km when both PINs are the same; at most 4,000 km.</td><td>10% / 100 km / 4,000 km · check current rules</td></tr>
+        <tr><td>Document age</td><td>A document older than the limit is refused.</td><td>180 days · portal limit, check current rules</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+<pre><code>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/e-way-bill-bulk-generator-expiry
+cd e-way-bill-bulk-generator-expiry
+go build -o e-way-bill-bulk-generator-expiry .
+./e-way-bill-bulk-generator-expiry
+
+# a different port or data file
+./e-way-bill-bulk-generator-expiry -addr 127.0.0.1:8147 -data ~/ewb.json
+
+# the tests
+go test ./...</code></pre>
+    <p>Open <code>http://127.0.0.1:8080/</code>. Set your own GSTIN under <strong>Settings &amp; rules</strong>, download the blank sheet under <strong>Consignments</strong>, fill it from your billing software's export, and import it.</p>
+
+    <h2>What it stores, and what it never does</h2>
+    <p>One JSON file at the path given by <code>-data</code>, written atomically with owner-only permissions. Back it up by copying it.</p>
+    <p><strong>It holds no credentials and sends nothing.</strong> Direct access to the NIC e-way bill API needs registration, whitelisted addresses and an encrypted session in your name; a free tool that held your API password would be a liability. So this tool prepares, checks and tracks, and your GSP or the portal does the submitting. It makes no outbound network call of any kind — no telemetry, no update check, no map service.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Sheet import</h3><p>One row per invoice line, grouped into consignments by document. A bad row is skipped with its line number, never a refused file.</p></div>
+      <div class="feat"><h3>GSTIN check character</h3><p>The mod-36 check every GSTIN carries catches a single mistyped character before the portal does.</p></div>
+      <div class="feat"><h3>Exact tax</h3><p>Paise and thousandths of a per cent, integers throughout. 2.5% + 2.5% splits exactly; each line rounds to the paisa.</p></div>
+      <div class="feat"><h3>Distance book</h3><p>Lanes learnt from your own bills, auto-filled next time, with the portal's tolerance applied.</p></div>
+      <div class="feat"><h3>Bulk API file</h3><p>Every ready consignment as an NIC "generate" request, in one file, or only the ones you tick.</p></div>
+      <div class="feat"><h3>Expiry guard</h3><p>Countdown to midnight IST, extension window shown before it opens, CSV export for the dispatch desk.</p></div>
+      <div class="feat"><h3>Part B and extension</h3><p>Checked first, then written as the request body, then recorded — so the guard knows what the portal knows.</p></div>
+      <div class="feat"><h3>Consolidated bill</h3><p>The truck's real deadline is its earliest bill. Anything that lapses before the last drop is named.</p></div>
+    </div>
+
+    <div class="note">
+      <p><strong>Scope and accuracy.</strong> This is a planning and checking aid, not a filing service and not legal advice. It does not call the NIC portal or API, does not generate bill numbers, does not know the portal's own PIN-to-PIN distances (only the ones you have recorded), and does not decide whether a particular movement needs a bill regardless of value — job work, handicraft goods and some State rules do; tick "generate anyway" for those. It does not handle e-invoice (IRN) based generation, multi-vehicle movement, or rejection of bills by the other party. The API field layout follows the NIC documentation as published; confirm it against the current schema before wiring it into a client. Every limit is a labelled, editable parameter: the notified rule wins over the default.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://github.com/Sreenivas-Sadhu-Prabhakara/e-way-bill-bulk-generator-expiry">Source</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
