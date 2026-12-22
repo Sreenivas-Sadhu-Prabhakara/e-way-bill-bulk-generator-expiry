@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -61,7 +62,7 @@ func decode[T any](t *testing.T, raw []byte) T {
 }
 
 const sheet = "doc_no,doc_date,from_gstin,from_name,from_place,from_pin,to_gstin,to_name,to_place,to_pin,product,hsn,qty,unit,taxable,gst_rate,vehicle_no,transporter_id,distance_km\n" +
-	"INV-101,2026-12-07,29ABCDE1234F1ZW,Sri Ganesha Traders,Bengaluru,560058,27PQRSX5678K1ZY,Mahalaxmi Stores,Mumbai,400002,Steel utensils,7323,120,NOS,45000,18,KA51AB4321,,984\n" +
+	"INV-101,2026-12-07,29ABCDE1234F1ZW,Sri Ganesha Traders,Bengaluru,560058,27PQRSX5678K1ZY,Mahalaxmi Stores,Mumbai,400002,Steel utensils,7323,120,NOS,48000,5,KA51AB4321,,984\n" +
 	"INV-102,2026-12-07,29ABCDE1234F1ZW,Sri Ganesha Traders,Bengaluru,560058,29AAAAT9999T1ZU,Mysuru Agencies,Mysuru,570001,Rice,1006,50,BAG,90000,5,,29AAAAT9999T1ZU,150\n" +
 	"INV-103,2026-12-07,29ABCDE1234F1ZW,Sri Ganesha Traders,Bengaluru,560058,29AAAAT9999T1ZU,Mysuru Agencies,Mysuru,570001,Rice,1006,1,BAG,1000,5,KA51AB4321,,150\n"
 
@@ -94,8 +95,13 @@ func TestEndToEnd(t *testing.T) {
 	}
 	h.do("GET", "/api/batch.json?ids="+state.Checks[2].ID, "", 400)
 
+	if !slices.Equal(state.EWBNoLengths, []int{12, 14}) {
+		t.Fatalf("lengths %v", state.EWBNoLengths)
+	}
+
 	// Record both bills as the portal returned them.
 	h.do("POST", "/api/bill", `{"consignmentId":"`+state.Checks[0].ID+`","ewbNo":"341001234567","generatedAt":"2026-12-08 08:30"}`, 200)
+	h.do("POST", "/api/bill", `{"consignmentId":"`+state.Checks[1].ID+`","ewbNo":"34100123456","generatedAt":"2026-12-08 08:40"}`, 400) // 11 digits, not confirmed
 	h.do("POST", "/api/bill", `{"consignmentId":"`+state.Checks[1].ID+`","ewbNo":"341001234568","generatedAt":"2026-12-08 08:40"}`, 200)
 	h.do("POST", "/api/bill", `{"consignmentId":"`+state.Checks[1].ID+`","ewbNo":"341001234569","generatedAt":"2026-12-08 08:40"}`, 400)
 

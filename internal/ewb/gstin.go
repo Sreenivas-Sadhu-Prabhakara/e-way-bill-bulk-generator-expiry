@@ -3,6 +3,7 @@ package ewb
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -90,10 +91,17 @@ var (
 		regexp.MustCompile(`^[0-9]{2}BH[0-9]{4}[A-Z]{1,2}$`),
 		regexp.MustCompile(`^TR[A-Z0-9]{5,13}$`),
 	}
-	hsnRE   = regexp.MustCompile(`^[0-9]{4}([0-9]{2}){0,2}$`)
-	docNoRE = regexp.MustCompile(`^[A-Za-z0-9/-]{1,16}$`)
-	ewbNoRE = regexp.MustCompile(`^[0-9]{12}$`)
+	hsnRE    = regexp.MustCompile(`^[0-9]{4}([0-9]{2}){0,2}$`)
+	docNoRE  = regexp.MustCompile(`^[A-Za-z0-9/-]{1,16}$`)
+	digitsRE = regexp.MustCompile(`^[0-9]+$`)
 )
+
+// EWBNoLengths are the digit counts an e-way bill number may have. Twelve is
+// the format up to 31 December 2026. GSTN advisory 687 of 4 November 2026
+// proposes fourteen from 1 January 2027. Both are accepted whatever the date:
+// twelve-digit bills can still be running, and be extended, after the change.
+// https://www.caalley.com/gst26/gst_advisory1104.pdf
+var EWBNoLengths = []int{12, 14}
 
 // ValidPIN reports whether a PIN code has the six-digit Indian shape.
 func ValidPIN(pin string) bool { return pinRE.MatchString(strings.TrimSpace(pin)) }
@@ -109,5 +117,8 @@ func VehicleLooksValid(v string) bool {
 	return false
 }
 
-// ValidEWBNo reports whether s is a twelve-digit e-way bill number.
-func ValidEWBNo(s string) bool { return ewbNoRE.MatchString(strings.TrimSpace(s)) }
+// ValidEWBNo reports whether s is all digits and has one of EWBNoLengths.
+func ValidEWBNo(s string) bool {
+	s = strings.TrimSpace(s)
+	return digitsRE.MatchString(s) && slices.Contains(EWBNoLengths, len(s))
+}

@@ -173,6 +173,9 @@ type Generated struct {
 	EWBNo         string     `json:"ewbNo"`
 	GeneratedAt   time.Time  `json:"generatedAt"`
 	ValidUntil    *time.Time `json:"validUntil,omitempty"`
+	// OddLength is set when the owner has confirmed a number whose length is
+	// not in EWBNoLengths: the format may change again.
+	OddLength bool `json:"oddLength,omitempty"`
 }
 
 // RecordBill turns a draft into a guarded bill. If the draft carried a
@@ -181,8 +184,11 @@ type Generated struct {
 // next bill on this lane fills itself in.
 func (r *Register) RecordBill(g Generated, now time.Time) (Bill, error) {
 	g.EWBNo = strings.TrimSpace(g.EWBNo)
-	if !ValidEWBNo(g.EWBNo) {
-		return Bill{}, fmt.Errorf("%q is not a 12-digit e-way bill number", g.EWBNo)
+	if !digitsRE.MatchString(g.EWBNo) {
+		return Bill{}, fmt.Errorf("%q is not an e-way bill number: type its digits only", g.EWBNo)
+	}
+	if !ValidEWBNo(g.EWBNo) && !g.OddLength {
+		return Bill{}, fmt.Errorf("%s has %d digits; an e-way bill number has 12, or 14 from 1 January 2027 — check it, then confirm it to record it as it is", g.EWBNo, len(g.EWBNo))
 	}
 	if r.findBill(g.EWBNo) >= 0 {
 		return Bill{}, fmt.Errorf("bill %s is already recorded", g.EWBNo)

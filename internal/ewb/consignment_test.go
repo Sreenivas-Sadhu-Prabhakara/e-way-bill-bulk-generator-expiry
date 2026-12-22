@@ -12,7 +12,7 @@ const (
 )
 
 // sample is an inter-State invoice from Bengaluru to Mumbai: two lines at
-// 18% and 5%, so IGST applies.
+// 5%, so IGST applies.
 func sample() Consignment {
 	return Consignment{
 		SupplyType: "O", SubSupplyType: 1, DocType: "INV", DocNo: "INV/26-27/0042", DocDate: "2026-12-07",
@@ -20,7 +20,7 @@ func sample() Consignment {
 		From:            Party{GSTIN: ownKA, Name: "Sri Ganesha Traders", Addr1: "12 KR Road", Place: "Bengaluru", PIN: "560058", State: 29},
 		To:              Party{GSTIN: buyerMH, Name: "Mahalaxmi Stores", Addr1: "4 Kalbadevi", Place: "Mumbai", PIN: "400002", State: 27},
 		Items: []Item{
-			{Product: "Steel utensils", HSN: "7323", Qty: "120", Unit: "NOS", Taxable: 4500000, GSTRate: 18000},
+			{Product: "Steel utensils", HSN: "7323", Qty: "120", Unit: "NOS", Taxable: 4500000, GSTRate: 5000},
 			{Product: "Cotton towels", HSN: "630260", Qty: "200", Unit: "NOS", Taxable: 1250050, GSTRate: 5000},
 		},
 		OtherValue: 50000, TransMode: 1, VehicleNo: "KA51 AB 4321", TransporterID: buyerKA, TransporterName: "Kaveri Roadlines",
@@ -44,11 +44,11 @@ func hasIssue(c Check, level Level, field string) bool {
 
 func TestTotalsInterState(t *testing.T) {
 	tot := sample().Totals()
-	// IGST: 18% of 45,000.00 = 8,100.00; 5% of 12,500.50 = 625.025 → 625.03.
-	if tot.IGST != 810000+62503 || tot.CGST != 0 || tot.SGST != 0 || !tot.InterState {
+	// IGST: 5% of 45,000.00 = 2,250.00; 5% of 12,500.50 = 625.025 → 625.03.
+	if tot.IGST != 225000+62503 || tot.CGST != 0 || tot.SGST != 0 || !tot.InterState {
 		t.Fatalf("tax %+v", tot)
 	}
-	if tot.Taxable != 5750050 || tot.Consignment != 5750050+872503 || tot.Invoice != tot.Consignment+50000 {
+	if tot.Taxable != 5750050 || tot.Consignment != 5750050+287503 || tot.Invoice != tot.Consignment+50000 {
 		t.Fatalf("totals %+v", tot)
 	}
 }
@@ -57,8 +57,8 @@ func TestTotalsIntraStateSplitsExactly(t *testing.T) {
 	c := sample()
 	c.To = Party{GSTIN: buyerKA, Name: "Mysuru Agencies", Place: "Mysuru", PIN: "570001", State: 29}
 	tot := c.Totals()
-	// 9% + 9% of 45,000 = 4,050 each; 2.5% + 2.5% of 12,500.50 = 312.5125 → 312.51 each.
-	if tot.CGST != 405000+31251 || tot.SGST != tot.CGST || tot.IGST != 0 {
+	// 2.5% + 2.5% of 45,000 = 1,125 each; 2.5% + 2.5% of 12,500.50 = 312.5125 → 312.51 each.
+	if tot.CGST != 112500+31251 || tot.SGST != tot.CGST || tot.IGST != 0 {
 		t.Fatalf("tax %+v", tot)
 	}
 }
@@ -157,5 +157,36 @@ func TestCheckUncommonRateWarnsOnly(t *testing.T) {
 	chk := CheckConsignment(c, ownKA, book(), DefaultParams(), ist(2026, 12, 8, 9, 0))
 	if !chk.Ready || !hasIssue(chk, Warn, "items") {
 		t.Fatalf("%+v", chk.Issues)
+	}
+}
+
+func TestEndedGSTRatesByDocumentDate(t *testing.T) {
+	p := DefaultParams()
+	p.MaxDocAgeDays = 0 // these documents are older than the portal's limit
+	for _, tc := range []struct {
+		hsn  string
+		rate Rate
+		day  string
+		warn bool
+	}{
+		{"7323", 12000, "2025-09-21", false},
+		{"7323", 12000, "2025-09-22", true},
+		{"8703", 28000, "2025-09-21", false},
+		{"8703", 28000, "2025-09-22", true},
+		{"2402", 28000, "2026-01-31", false},
+		{"2402", 28000, "2026-02-01", true},
+		{"21069020", 28000, "2026-01-31", false},
+		{"21069020", 28000, "2026-02-01", true},
+		{"2402", 12000, "2026-01-31", true},
+		{"7323", 5000, "2026-12-07", false},
+		{"8414", 18000, "2026-12-07", false},
+	} {
+		c := sample()
+		c.DocDate = tc.day
+		c.Items = []Item{{Product: "Goods", HSN: tc.hsn, Qty: "1", Unit: "NOS", Taxable: 9000000, GSTRate: tc.rate}}
+		chk := CheckConsignment(c, ownKA, book(), p, ist(2026, 12, 8, 9, 0))
+		if hasIssue(chk, Warn, "items") != tc.warn || !chk.Ready {
+			t.Errorf("%s at %s%% on %s: want warning %v, ready; got %+v", tc.hsn, tc.rate, tc.day, tc.warn, chk.Issues)
+		}
 	}
 }

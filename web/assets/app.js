@@ -277,7 +277,7 @@
     function field(label, input) {
       var f = el("div", "field"); var l = el("label", null, label); f.appendChild(l); f.appendChild(input); return f;
     }
-    var no = el("input"); no.type = "text"; no.maxLength = 12; no.inputMode = "numeric"; no.placeholder = "12 digits";
+    var no = el("input"); no.type = "text"; no.inputMode = "numeric"; no.placeholder = state.ewbNoLengths.join(" or ") + " digits";
     var at = el("input"); at.type = "datetime-local"; at.value = localInput(new Date().toISOString());
     var until = el("input"); until.type = "datetime-local";
     wrap.appendChild(el("span", "lead", "Generated? Record " + c.docNo + ":"));
@@ -285,7 +285,12 @@
     wrap.appendChild(field("Generated at", at));
     wrap.appendChild(field("Valid until (optional)", until));
     var b = button("Record bill", function () {
-      api("POST", "api/bill", { consignmentId: c.id, ewbNo: no.value.trim(), generatedAt: at.value, validUntil: until.value })
+      var n = no.value.trim();
+      // Another length is only questioned, never refused: the format may change again.
+      var odd = /^[0-9]+$/.test(n) && state.ewbNoLengths.indexOf(n.length) < 0;
+      if (odd && !window.confirm(n + " has " + n.length + " digits. An e-way bill number has " + state.ewbNoLengths.join(" or ") +
+        ". A recorded number cannot be changed. Record it as it is?")) return;
+      api("POST", "api/bill", { consignmentId: c.id, ewbNo: n, generatedAt: at.value, validUntil: until.value, oddLength: odd })
         .then(function (bill) { flash("Bill " + bill.ewbNo + " is on the guard.", "ok"); return load(); })
         .catch(fail);
     });

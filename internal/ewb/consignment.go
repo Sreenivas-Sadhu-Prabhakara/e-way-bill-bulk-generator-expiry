@@ -101,7 +101,38 @@ var (
 	// CommonGSTRates are rates in use when this was written. A rate outside
 	// the list is a warning only: rates change.
 	CommonGSTRates = []Rate{0, 100, 250, 1000, 1500, 3000, 5000, 6000, 7500, 12000, 18000, 28000, 40000}
+
+	// endedGSTRates are rates from the list above that ended for almost all
+	// goods. Documents dated up to lastDay keep them; a later one is a warning
+	// only, because a few listed goods stayed. Notification 9/2025-Central Tax
+	// (Rate), in force from 22 September 2025:
+	// https://www.simpletaxindia.net/2026/12/next-gen-gst-20-december-2026-process.html
+	// and, for 28%, https://www.aaptaxlaw.com/gst-online/28-percent-gst-items-goods-with-28-gst-rate-in-india-materials-28-slab.html
+	endedGSTRates = map[Rate]struct{ lastDay, stayed string }{
+		12000: {"2025-09-21", "a few goods, possibly some bricks and roofing tiles, may still carry it"},
+		28000: {"2025-09-21", "pan masala and tobacco kept it up to 31 January 2026"},
+	}
 )
+
+// tobaccoLastDay is the last day of 28% on pan masala and tobacco products.
+const tobaccoLastDay = "2026-01-31"
+
+// endedRateNote says why a rate looks out of date on a document of that day,
+// or "" when it does not.
+func endedRateNote(it Item, day time.Time) string {
+	e, ok := endedGSTRates[it.GSTRate]
+	if !ok {
+		return ""
+	}
+	lastDay, hsn := e.lastDay, strings.TrimSpace(it.HSN)
+	if it.GSTRate == 28000 && (strings.HasPrefix(hsn, "24") || hsn == "21069020") {
+		lastDay = tobaccoLastDay
+	}
+	if day.Format("2006-01-02") <= lastDay {
+		return ""
+	}
+	return fmt.Sprintf("%s%% GST ended for almost all goods on 22 September 2025 (%s) — check the rate; a return keeps the rate of its original invoice", it.GSTRate, e.stayed)
+}
 
 // Totals is the tax and value arithmetic of a consignment, all in paise.
 type Totals struct {
@@ -200,8 +231,9 @@ func CheckConsignment(c Consignment, ownGSTIN string, book DistanceBook, p Param
 	if !docNoRE.MatchString(c.DocNo) {
 		add(Error, "docNo", "document number %q must be 1–16 letters, digits, / or -", c.DocNo)
 	}
-	if day, err := ParseDay(c.DocDate); err != nil {
-		add(Error, "docDate", "%v", err)
+	day, dayErr := ParseDay(c.DocDate)
+	if dayErr != nil {
+		add(Error, "docDate", "%v", dayErr)
 	} else {
 		today := EndOfDay(asOf)
 		if day.After(today) {
@@ -276,6 +308,8 @@ func CheckConsignment(c Consignment, ownGSTIN string, book DistanceBook, p Param
 		}
 		if !common {
 			add(Warn, "items", "item %d: %s%% is not a GST rate this tool knows — check it", n, it.GSTRate)
+		} else if note := endedRateNote(it, day); note != "" && dayErr == nil {
+			add(Warn, "items", "item %d: %s", n, note)
 		}
 	}
 

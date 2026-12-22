@@ -86,9 +86,9 @@ func TestPayloads(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(raw)
-	for _, want := range []string{`"docDate":"07/12/2026"`, `"fromPincode":560058`, `"igstValue":8725.03`,
-		`"totalValue":57500.50`, `"totInvValue":66725.53`, `"transDistance":"984"`, `"vehicleNo":"KA51AB4321"`,
-		`"vehicleType":"R"`, `"transMode":"1"`, `"igstRate":18`, `"cgstRate":0`, `"hsnCode":630260`, `"taxableAmount":12500.50`} {
+	for _, want := range []string{`"docDate":"07/12/2026"`, `"fromPincode":560058`, `"igstValue":2875.03`,
+		`"totalValue":57500.50`, `"totInvValue":60875.53`, `"transDistance":"984"`, `"vehicleNo":"KA51AB4321"`,
+		`"vehicleType":"R"`, `"transMode":"1"`, `"igstRate":5`, `"cgstRate":0`, `"hsnCode":630260`, `"taxableAmount":12500.50`} {
 		if !strings.Contains(s, want) {
 			t.Errorf("missing %s in %s", want, s)
 		}

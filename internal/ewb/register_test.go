@@ -2,8 +2,10 @@ package ewb
 
 import (
 	"bytes"
+	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestRegisterFlow(t *testing.T) {
@@ -40,7 +42,7 @@ func TestRegisterFlow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bill.DistanceKm != 990 || bill.Vehicle() != "KA51AB4321" || bill.ValuePaise != 6672553 {
+	if bill.DistanceKm != 990 || bill.Vehicle() != "KA51AB4321" || bill.ValuePaise != 6087553 {
 		t.Fatalf("%+v", bill)
 	}
 	// The lane is learnt for next time.
@@ -86,7 +88,7 @@ func TestPutConsignmentRekeys(t *testing.T) {
 }
 
 const importSheet = "\ufeffdoc_no,doc_date,from_gstin,from_name,from_place,from_pin,to_gstin,to_name,to_place,to_pin,product,hsn,qty,unit,taxable,gst_rate,vehicle_no,distance_km,other_value\n" +
-	"INV-1,07/12/2026,29ABCDE1234F1ZW,Sri Ganesha,Bengaluru,560058,27PQRSX5678K1ZY,Mahalaxmi,Mumbai,400002,Utensils,7323,120,NOS,\"45,000\",18,KA51AB4321,,500\n" +
+	"INV-1,07/12/2026,29ABCDE1234F1ZW,Sri Ganesha,Bengaluru,560058,27PQRSX5678K1ZY,Mahalaxmi,Mumbai,400002,Utensils,7323,120,NOS,\"45,000\",5,KA51AB4321,,500\n" +
 	"INV-1,07/12/2026,29ABCDE1234F1ZW,Sri Ganesha,Bengaluru,560058,27PQRSX5678K1ZY,Mahalaxmi,Mumbai,400002,Towels,630260,200,NOS,12500.50,5,KA51AB4321,,\n" +
 	",,,,,,,,,,,,,,,,,,\n" +
 	"INV-2,2026-12-07,29ABCDE1234F1ZW,Sri Ganesha,Bengaluru,560058,URP,Walk-in,Mysuru,570001,Rice,1006,50,BAG,60000,5,,140,\n" +
@@ -139,5 +141,41 @@ func TestParseLocal(t *testing.T) {
 	}
 	if _, err := ParseLocal("tomorrow"); err == nil {
 		t.Error("nonsense accepted")
+	}
+}
+
+func TestRecordBillNumberLengths(t *testing.T) {
+	// Either side of the proposed change on 1 January 2027, both lengths go in.
+	for _, now := range []time.Time{ist(2026, 12, 31, 23, 0), ist(2027, 1, 1, 9, 0)} {
+		for _, no := range []string{"341001234567", "34100123456789"} {
+			r := New()
+			r.Settings.OwnGSTIN = ownKA
+			c := sample()
+			c.DistanceKm = 990
+			c, _ = r.PutConsignment(c)
+			b, err := r.RecordBill(Generated{ConsignmentID: c.ID, EWBNo: no, GeneratedAt: now}, now)
+			if err != nil || b.EWBNo != no {
+				t.Errorf("%s on %s: %v", no, now, err)
+			}
+			if raw, err := json.Marshal(BuildVehicleUpdate(b.EWBNo, PartB{})); err != nil || !strings.Contains(string(raw), `"ewbNo":`+no) {
+				t.Errorf("payload for %s: %v %s", no, err, raw)
+			}
+		}
+	}
+	// Any other length is questioned, and goes in once the owner confirms it.
+	now := ist(2027, 1, 1, 9, 0)
+	r := New()
+	r.Settings.OwnGSTIN = ownKA
+	c := sample()
+	c.DistanceKm = 990
+	c, _ = r.PutConsignment(c)
+	for _, g := range []Generated{{EWBNo: "3410012345678"}, {EWBNo: "34100123456A", OddLength: true}, {EWBNo: "", OddLength: true}} {
+		g.ConsignmentID, g.GeneratedAt = c.ID, now
+		if _, err := r.RecordBill(g, now); err == nil {
+			t.Errorf("%q must not be recorded", g.EWBNo)
+		}
+	}
+	if _, err := r.RecordBill(Generated{ConsignmentID: c.ID, EWBNo: "3410012345678", GeneratedAt: now, OddLength: true}, now); err != nil {
+		t.Error(err)
 	}
 }

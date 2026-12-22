@@ -97,6 +97,7 @@ type stateResponse struct {
 	Lanes        []ewb.Lane         `json:"lanes"`
 	Codes        map[string][]code  `json:"codes"`
 	Counts       map[ewb.Status]int `json:"counts"`
+	EWBNoLengths []int              `json:"ewbNoLengths"`
 }
 
 func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
@@ -106,7 +107,7 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		docTypes = append(docTypes, code{k, ewb.DocTypes[k]})
 	}
 	out := stateResponse{Now: ewb.FormatIST(now), DataFile: s.store.Path(), Defaults: ewb.DefaultParams(),
-		Counts: map[ewb.Status]int{},
+		Counts: map[ewb.Status]int{}, EWBNoLengths: ewb.EWBNoLengths,
 		Codes: map[string][]code{
 			"states": intCodes(ewb.States), "subSupply": intCodes(ewb.SubSupplyTypes), "docTypes": docTypes,
 			"modes": intCodes(ewb.TransModes), "partB": intCodes(ewb.PartBReasons), "extension": intCodes(ewb.ExtensionReasons),
@@ -281,6 +282,7 @@ type billIn struct {
 	EWBNo         string `json:"ewbNo"`
 	GeneratedAt   string `json:"generatedAt"`
 	ValidUntil    string `json:"validUntil"`
+	OddLength     bool   `json:"oddLength"`
 }
 
 func (s *Server) handleRecordBill(w http.ResponseWriter, r *http.Request) {
@@ -289,7 +291,7 @@ func (s *Server) handleRecordBill(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	g := ewb.Generated{ConsignmentID: in.ConsignmentID, EWBNo: in.EWBNo}
+	g := ewb.Generated{ConsignmentID: in.ConsignmentID, EWBNo: in.EWBNo, OddLength: in.OddLength}
 	var err error
 	if g.GeneratedAt, err = ewb.ParseLocal(in.GeneratedAt); err != nil {
 		writeError(w, http.StatusBadRequest, err)

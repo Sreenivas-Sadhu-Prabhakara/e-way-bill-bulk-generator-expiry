@@ -32,8 +32,11 @@ Traders, GTA transporters and small manufacturers in India who move consignments
 | Consolidated e-way bill, FORM GST EWB-02 | ≥2 bills, same conveyance; each checked against trip start and estimated last drop | — |
 | Portal distance limits | ≤10% above the PIN-to-PIN figure; ≤100 km for the same PIN; ≤4,000 km | 10% / 100 / 4,000 |
 | Document age (portal) | Refuses documents older than the limit | 180 days |
+| E-way bill number: 12 digits up to 31 December 2026, 14 proposed from 1 January 2027 ([GSTN advisory 687, 4 November 2026](https://www.caalley.com/gst26/gst_advisory1104.pdf)) | Both lengths accepted on any date, because older bills can still be running; any other length is questioned and recorded once confirmed (`EWBNoLengths` in `internal/ewb/gstin.go`) | 12 or 14 |
+| GST rates of 12% and 28% ended for almost all goods on 22 September 2025, Notification 9/2025-Central Tax (Rate) ([summary](https://www.simpletaxindia.net/2026/12/next-gen-gst-20-december-2026-process.html)); 28% stayed on pan masala and tobacco up to 31 January 2026 ([28% list](https://www.aaptaxlaw.com/gst-online/28-percent-gst-items-goods-with-28-gst-rate-in-india-materials-28-slab.html)) | Warns, by document date, on a line that still carries one of them; never blocks (`endedGSTRates` in `internal/ewb/consignment.go`) | warning only |
+| Steel utensils, HSN 7323: 5% since 22 September 2025, 12% before ([entries quoted](https://taxclue.in/hsn-code/7323)) | Used only in the made-up worked example; the tool does not look rates up by HSN | — |
 
-Every figure lives in `internal/ewb/params.go`, is shown in **Settings & rules**, and can be changed there.
+Every editable figure lives in `internal/ewb/params.go`, is shown in **Settings & rules**, and can be changed there.
 
 ## Install and run
 
@@ -54,6 +57,7 @@ Layout: `main.go` (flags), `server.go` (JSON API + embedded `web/`), `store.go` 
 
 - **No credentials, no network.** The catalog idea was to wrap the taxpayer's own NIC EWB API credentials. Direct NIC API access needs GSP or direct-API registration, whitelisted IPs and an encrypted session; holding that password in a free local tool is a liability, and Open MSME tools make no outbound calls. So the tool prepares and validates the request bodies, and your GSP's client or your own registered client submits them. Bill numbers come back into the tool by typing them in (or the portal's "valid upto" if you want it to override the computed figure).
 - **API field layout** follows the NIC e-way bill API documentation as published (generate, update Part B, extend validity, consolidated). Confirm against the current schema before wiring it into a client. The bulk file is a list of API request bodies, not the portal's offline-utility upload format.
+- **The 14-digit number** is worded as "proposed" in the advisory. No notice that it has gone live, or been put off, was found up to 22 December 2026.
 - **Distances** come only from your own book; the tool has no map and never estimates.
 - **Not decided for you:** whether a below-threshold movement still needs a bill (job work, handicrafts, State rules), State-specific intra-State thresholds, e-invoice (IRN) based generation, multi-vehicle movement, rejection by the other party, or penalties.
 - **Extension arithmetic** (new validity counted from the extension moment, by remaining distance) follows how the portal computes it in practice; the window and life limit are portal limits that have changed before — they are editable.

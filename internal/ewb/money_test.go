@@ -101,7 +101,8 @@ func TestShapes(t *testing.T) {
 	if !ValidPIN("560001") || ValidPIN("060001") || ValidPIN("56001") {
 		t.Error("PIN shape")
 	}
-	if !ValidEWBNo("341001234567") || ValidEWBNo("34100123456") {
+	if !ValidEWBNo("341001234567") || !ValidEWBNo("34100123456789") || ValidEWBNo("34100123456") ||
+		ValidEWBNo("3410012345678") || ValidEWBNo("34100123456A") {
 		t.Error("EWB number shape")
 	}
 }
