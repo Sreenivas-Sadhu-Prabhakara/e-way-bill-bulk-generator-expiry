@@ -52,7 +52,7 @@
     <p>A Bengaluru trader (GSTIN 29…) sends steel utensils worth ₹45,000.00 at 18% and towels worth ₹12,500.50 at 5% to a buyer in Mumbai (GSTIN 27…). It crosses a State line, so the tax is IGST: ₹8,100.00 plus ₹625.03 (₹625.025 rounded half up) — ₹8,725.03. The consignment value is ₹66,225.53, above ₹50,000, so a bill is needed.</p>
     <p>The lane 560058 → 400002 is in the distance book at 984 km. At one day per 200 km or part of it, that is <strong>five days</strong>. The bill is generated with the vehicle on it at 08:30 on 8 December, so day one ends at midnight on the 9th and the bill is valid until <strong>23:59:59 IST on 13 December</strong>. With an eight-hour window either side, the guard turns red at 15:59 on the 13th and the window shuts at 07:59 on the 14th; after that, the goods need a new bill.</p>
     <p>A second consignment to Mysuru (150 km, inside Karnataka, so CGST and SGST) goes out with only a transporter ID. It sits on the guard as <em>No vehicle</em> until Part B is entered — and its one day of validity starts then, not when the bill was made.</p>
-<pre><code>{
+<pre tabindex="0"><code>{
   "docType": "INV", "docNo": "INV-101", "docDate": "07/12/2026",
   "fromGstin": "29ABCDE1234F1ZW", "fromPincode": 560058, "fromStateCode": 29,
   "toGstin": "27PQRSX5678K1ZY", "toPincode": 400002, "toStateCode": 27,
@@ -63,7 +63,7 @@
     <p class="assumptions">(The GSTINs above are made-up numbers that pass the check character, not real registrations.)</p>
 
     <h2>The rules it implements</h2>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
     <table class="breakdown">
       <thead><tr><th>Rule</th><th>What the tool does with it</th><th>Default · editable</th></tr></thead>
       <tbody>
@@ -82,7 +82,7 @@
 
     <h2>Install &amp; run</h2>
     <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
-<pre><code>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/e-way-bill-bulk-generator-expiry
+<pre tabindex="0"><code>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/e-way-bill-bulk-generator-expiry
 cd e-way-bill-bulk-generator-expiry
 go build -o e-way-bill-bulk-generator-expiry .
 ./e-way-bill-bulk-generator-expiry

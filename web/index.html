@@ -52,7 +52,7 @@
   <section class="card panel" id="panel-guard">
     <h2>Live e-way bills, most urgent first</h2>
     <div class="counts" id="guard-counts"></div>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="guard-table">
         <thead><tr><th>Status</th><th>E-way bill</th><th>Consignee</th><th>Vehicle</th><th>Valid until</th><th class="num">Left</th><th>What to do</th><th></th></tr></thead>
         <tbody></tbody>
@@ -81,7 +81,7 @@
       </div>
     </div>
     <div class="counts" id="draft-counts"></div>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="draft-table">
         <thead><tr><th><input type="checkbox" id="draft-all" aria-label="Select all ready"></th><th>Document</th><th>To</th><th class="num">Value ₹</th><th class="num">Km</th><th class="num">Days</th><th>Check</th><th></th></tr></thead>
         <tbody></tbody>
@@ -254,7 +254,7 @@
       <div class="field"><label>&nbsp;</label><button class="btn primary" type="submit">Save lane</button></div>
     </form>
     <div class="field"><label for="l-file">Import lanes <span class="hint">CSV with from_pin, to_pin, km</span></label><input type="file" id="l-file" accept=".csv,text/csv"></div>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown board" id="lane-table"><thead><tr><th>PIN</th><th>PIN</th><th class="num">Km</th><th class="num">Validity days</th><th></th></tr></thead><tbody></tbody></table>
     </div>
     <p class="empty" id="lane-empty" hidden>No lanes yet.</p>
