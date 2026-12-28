@@ -202,3 +202,31 @@ func TestPutConsignmentFromForm(t *testing.T) {
 	}
 	h.do("PUT", "/api/consignment", strings.Replace(body, `"60,000.10"`, `"60.001"`, 1), 400)
 }
+
+// At phone width the board tables must stack: a scrolled-off column hid the
+// time left, the rate warnings and the e-way bill number box (BRIEF trap 19).
+func TestPhoneLayoutStacksBoards(t *testing.T) {
+	css, err := os.ReadFile("web/assets/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	js, err := os.ReadFile("web/assets/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := strings.Index(string(css), "@media screen and (max-width: 620px)")
+	if at < 0 {
+		t.Fatal("no phone media rule in app.css")
+	}
+	phone := string(css)[at:]
+	for _, want := range []string{"table.board { min-width: 0; }", ".board thead { display: none; }", "content: attr(data-label)", ".inline-record { grid-template-columns: 1fr; }"} {
+		if !strings.Contains(phone, want) {
+			t.Errorf("phone rule %q missing", want)
+		}
+	}
+	for _, want := range []string{`labelCells(byId("guard-table"))`, `labelCells(byId("draft-table"))`, `labelCells(byId("lane-table"))`, "labelCells(table)"} {
+		if !strings.Contains(string(js), want) {
+			t.Errorf("%s missing: a stacked row would lose its column names", want)
+		}
+	}
+}

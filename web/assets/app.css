@@ -84,3 +84,17 @@ table.board tr:has(+ tr.recordrow) td { border-bottom: none; }
 .ewblist label.check { margin: 4px 0; break-inside: avoid; }
 .paramgrid .field .basis { display: block; font-size: .72rem; color: var(--warn); font-weight: 400; }
 @media (max-width: 560px) { #data-file { display: none; } }
+
+/* A phone: one block per row, so the time left, the warnings and the bill-number box are not off the edge. */
+@media screen and (max-width: 620px) {
+  table.board { min-width: 0; }
+  .board, .board tbody, .board tr, .board td { display: block; }
+  .board thead { display: none; }
+  .board tr { border-bottom: 1px solid var(--line-2); padding: 10px 0; }
+  table.board tr > td, table.board td.when, table.board td.acts { border: 0; padding: 3px 0; white-space: normal; text-align: left; }
+  table.board td[data-label]::before { content: attr(data-label) ": "; font-family: var(--sans); font-size: .76rem; color: var(--ink-3); }
+  table.board td.num[data-label]::before { float: left; }
+  table.board tr > td:empty { display: none; }
+  table.board button { margin: 4px 6px 0 0; padding: 8px 12px; }
+  .inline-record { grid-template-columns: 1fr; }
+}

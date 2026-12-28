@@ -196,6 +196,16 @@
       tr.appendChild(acts);
       body.appendChild(tr);
     });
+    labelCells(byId("guard-table"));
+  }
+
+  // On a phone each row is stacked, so every cell carries its column's name.
+  function labelCells(table) {
+    var heads = table.tHead.rows[0].cells;
+    Array.prototype.forEach.call(table.tBodies[0].rows, function (tr) {
+      if (tr.cells.length !== heads.length) return; // the record-a-bill row spans the table
+      Array.prototype.forEach.call(tr.cells, function (c, i) { if (heads[i].textContent) c.setAttribute("data-label", heads[i].textContent); });
+    });
   }
 
   function button(label, fn, cls) {
@@ -270,6 +280,7 @@
     count(counts, billed, "Billed", "grey");
     byId("draft-empty").hidden = state.consignments.length > 0;
     byId("draft-all").checked = false;
+    labelCells(byId("draft-table"));
   }
 
   function recordForm(c) {
@@ -560,6 +571,7 @@
         tb.appendChild(tr);
       });
       table.appendChild(tb);
+      labelCells(table);
       var wrap = el("div", "tablewrap"); wrap.appendChild(table); out.appendChild(wrap);
       if (chk.ready) showJSON(out, "Consolidated e-way bill request", res.payload);
       if (record) { flash("Trip recorded: every bill now carries " + val("t-vehicle").toUpperCase() + ".", "ok"); return load(); }
@@ -588,6 +600,7 @@
       tr.appendChild(td);
       body.appendChild(tr);
     });
+    labelCells(byId("lane-table"));
   }
   byId("l-form").addEventListener("submit", function (e) {
     e.preventDefault();
